@@ -269,3 +269,71 @@ h1 {
   border-color: #111;
   color: #111;
 }
+
+/* デモモード用スタイル */
+.demo-banner {
+  background: #f5f5f5;
+  border: 1px solid #ddd;
+  padding: 16px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.demo-badge {
+  display: inline-block;
+  background: #111;
+  color: #fff;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.demo-banner p {
+  margin: 8px 0 0 0;
+  font-size: 12px;
+  color: #666;
+}
+
+.btn-demo {
+  background: #fff;
+  color: #111;
+  border: 1px solid #111;
+  margin-top: 12px;
+  padding: 10px 20px;
+  width: 100%;
+}
+
+.btn-demo:hover {
+  background: #111;
+  color: #fff;
+}
+
+.demo-readonly {
+  cursor: default;
+}
+
+.demo-readonly .todo-content {
+  cursor: default;
+}
+
+.demo-readonly .checkbox {
+  cursor: default;
+}
+
+/* 無効化されたボタン・入力 */
+.btn:disabled,
+.input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-add:disabled {
+  background: #ccc;
+  border-color: #ccc;
+}
+
+.btn-add:disabled:hover {
+  background: #ccc;
+}

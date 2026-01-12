@@ -8,10 +8,27 @@ const db = require('./database');
 const app = express();
 const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET;
+const DEMO_MODE = process.env.DEMO_MODE === 'true';
+
 if (!JWT_SECRET) {
   console.error('ERROR: JWT_SECRET environment variable is required');
   process.exit(1);
 }
+
+if (DEMO_MODE) {
+  console.log('🔒 DEMO MODE: 読み取り専用モードで起動しています');
+}
+
+// デモモード用ミドルウェア（書き込み操作をブロック）
+const blockInDemoMode = (req, res, next) => {
+  if (DEMO_MODE) {
+    return res.status(403).json({
+      error: 'デモモードでは、この操作は制限されています',
+      demoMode: true
+    });
+  }
+  next();
+};
 
 // ミドルウェア
 app.use(cors()); // CORS対応（Reactからのリクエストを許可）
@@ -39,7 +56,19 @@ const authenticateToken = (req, res, next) => {
 app.get('/', (req, res) => {
   res.json({
     message: 'API Server is running!',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
+    demoMode: DEMO_MODE
+  });
+});
+
+// ルート: デモモード状態確認用エンドポイント
+app.get('/api/config', (req, res) => {
+  res.json({
+    demoMode: DEMO_MODE,
+    demoUser: DEMO_MODE ? {
+      email: 'test@example.com',
+      password: 'password123'
+    } : null
   });
 });
 
@@ -72,8 +101,8 @@ app.post('/api/data', (req, res) => {
 
 // ==================== 認証API ====================
 
-// ユーザー登録
-app.post('/api/auth/register', async (req, res) => {
+// ユーザー登録（デモモードでは無効）
+app.post('/api/auth/register', blockInDemoMode, async (req, res) => {
   try {
     const { username, email, password } = req.body;
 
@@ -211,8 +240,8 @@ app.get('/api/todos/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// TODO を作成（認証必要）
-app.post('/api/todos', authenticateToken, async (req, res) => {
+// TODO を作成（認証必要、デモモードでは無効）
+app.post('/api/todos', authenticateToken, blockInDemoMode, async (req, res) => {
   try {
     const { title } = req.body;
     if (!title) {
@@ -232,8 +261,8 @@ app.post('/api/todos', authenticateToken, async (req, res) => {
   }
 });
 
-// TODO を更新（認証必要）
-app.put('/api/todos/:id', authenticateToken, async (req, res) => {
+// TODO を更新（認証必要、デモモードでは無効）
+app.put('/api/todos/:id', authenticateToken, blockInDemoMode, async (req, res) => {
   try {
     const { title, completed } = req.body;
     const { id } = req.params;
@@ -255,8 +284,8 @@ app.put('/api/todos/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// TODO の完了状態を切り替え（認証必要）
-app.patch('/api/todos/:id/toggle', authenticateToken, async (req, res) => {
+// TODO の完了状態を切り替え（認証必要、デモモードでは無効）
+app.patch('/api/todos/:id/toggle', authenticateToken, blockInDemoMode, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -277,8 +306,8 @@ app.patch('/api/todos/:id/toggle', authenticateToken, async (req, res) => {
   }
 });
 
-// TODO を削除（認証必要）
-app.delete('/api/todos/:id', authenticateToken, async (req, res) => {
+// TODO を削除（認証必要、デモモードでは無効）
+app.delete('/api/todos/:id', authenticateToken, blockInDemoMode, async (req, res) => {
   try {
     const { id } = req.params;
 

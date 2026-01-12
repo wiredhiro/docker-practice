@@ -50,6 +50,8 @@ services:
       - DB_NAME=${DB_NAME}
       # JWT認証
       - JWT_SECRET=${JWT_SECRET}
+      # デモモード（true で読み取り専用）
+      - DEMO_MODE=${DEMO_MODE:-false}
 
     stdin_open: true
     tty: true

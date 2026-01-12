@@ -21,6 +21,7 @@ Docker、React、Express、MySQL、JWT 認証、Nginx を使った本格的な�
 - ✅ TODO の作成、編集、削除、完了切り替え
 - ✅ ユーザーごとの TODO 管理
 - ✅ 本番環境対応（Nginx + 静的ファイル配信）
+- ✅ デモモード（読み取り専用モード）
 
 ---
 
@@ -114,6 +115,62 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d
 # 5. ブラウザでアクセス
 open http://localhost:9000
 ```
+
+---
+
+## 🔒 デモモード
+
+デモモードは、アプリケーションを読み取り専用で公開するための機能です。第三者がDBにデータを書き込むことを防ぎながら、アプリの機能を見せることができます。
+
+### デモモードの特徴
+
+- 新規ユーザー登録の無効化
+- TODO の追加・編集・削除の無効化
+- ログインは可能（テストアカウントで閲覧可能）
+- UI にデモモードであることを明示するバナー表示
+- テストアカウント情報の自動表示
+
+### デモモードの有効化
+
+#### 開発環境
+
+```bash
+# .env ファイルを編集
+DEMO_MODE=true
+
+# コンテナを再起動
+docker compose down
+docker compose up -d
+```
+
+#### 本番環境
+
+```bash
+# .env.production ファイルを編集
+DEMO_MODE=true
+
+# コンテナを再起動
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+```
+
+### デモモードで制限される操作
+
+| 操作 | 通常モード | デモモード |
+|------|-----------|-----------|
+| ログイン | ✅ | ✅ |
+| ログアウト | ✅ | ✅ |
+| TODO 一覧表示 | ✅ | ✅ |
+| 新規ユーザー登録 | ✅ | ❌ |
+| TODO 追加 | ✅ | ❌ |
+| TODO 編集（完了切替） | ✅ | ❌ |
+| TODO 削除 | ✅ | ❌ |
+
+### テストアカウント
+
+デモモード時は以下のアカウントでログインできます：
+
+- **Email**: test@example.com
+- **Password**: password123
 
 ---
 
@@ -249,19 +306,23 @@ docker compose up -d
 
 ## 📖 API エンドポイント
 
+### 設定
+
+- `GET /api/config` - アプリ設定取得（デモモード状態など）
+
 ### 認証
 
-- `POST /api/auth/register` - ユーザー登録
+- `POST /api/auth/register` - ユーザー登録（デモモード時は無効）
 - `POST /api/auth/login` - ログイン
 
 ### TODO（要認証）
 
 - `GET /api/todos` - TODO 一覧取得
 - `GET /api/todos/:id` - TODO 詳細取得
-- `POST /api/todos` - TODO 作成
-- `PUT /api/todos/:id` - TODO 更新
-- `PATCH /api/todos/:id/toggle` - 完了状態切り替え
-- `DELETE /api/todos/:id` - TODO 削除
+- `POST /api/todos` - TODO 作成（デモモード時は無効）
+- `PUT /api/todos/:id` - TODO 更新（デモモード時は無効）
+- `PATCH /api/todos/:id/toggle` - 完了状態切り替え（デモモード時は無効）
+- `DELETE /api/todos/:id` - TODO 削除（デモモード時は無効）
 
 ---
 

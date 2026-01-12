@@ -7,6 +7,10 @@ function App() {
   const [user, setUser] = useState(null);
   const [isLogin, setIsLogin] = useState(true); // true: ログイン, false: 登録
 
+  // デモモード状態
+  const [demoMode, setDemoMode] = useState(false);
+  const [demoUser, setDemoUser] = useState(null);
+
   // フォーム状態
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,6 +21,22 @@ function App() {
   const [newTodo, setNewTodo] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // デモモード設定を取得
+  useEffect(() => {
+    const fetchConfig = async () => {
+      try {
+        const API_URL = process.env.REACT_APP_API_URL || '/api';
+        const response = await fetch(`${API_URL}/config`);
+        const data = await response.json();
+        setDemoMode(data.demoMode);
+        setDemoUser(data.demoUser);
+      } catch (error) {
+        console.error('Error fetching config:', error);
+      }
+    };
+    fetchConfig();
+  }, []);
 
   // TODOリストを取得
   useEffect(() => {
@@ -87,6 +107,11 @@ function App() {
     e.preventDefault();
     setError('');
 
+    if (demoMode) {
+      setError('デモモードでは新規登録はできません。テストアカウントでログインしてください。');
+      return;
+    }
+
     try {
       const API_URL = process.env.REACT_APP_API_URL || '/api';
       const response = await fetch(`${API_URL}/auth/register`, {
@@ -130,6 +155,11 @@ function App() {
     e.preventDefault();
     if (!newTodo.trim()) return;
 
+    if (demoMode) {
+      setError('デモモードではTODOの追加はできません');
+      return;
+    }
+
     try {
       const API_URL = process.env.REACT_APP_API_URL || '/api';
       const response = await fetch(`${API_URL}/todos`, {
@@ -151,6 +181,11 @@ function App() {
 
   // TODOの完了状態を切り替え
   const toggleTodo = async (id) => {
+    if (demoMode) {
+      setError('デモモードではTODOの更新はできません');
+      return;
+    }
+
     try {
       const API_URL = process.env.REACT_APP_API_URL || '/api';
       const response = await fetch(`${API_URL}/todos/${id}/toggle`, {
@@ -169,6 +204,11 @@ function App() {
 
   // TODOを削除
   const deleteTodo = async (id) => {
+    if (demoMode) {
+      setError('デモモードではTODOの削除はできません');
+      return;
+    }
+
     try {
       const API_URL = process.env.REACT_APP_API_URL || '/api';
       await fetch(`${API_URL}/todos/${id}`, {
@@ -194,11 +234,27 @@ function App() {
     );
   }
 
+  // デモログイン用のヘルパー関数
+  const handleDemoLogin = () => {
+    if (demoUser) {
+      setEmail(demoUser.email);
+      setPassword(demoUser.password);
+      setIsLogin(true);
+    }
+  };
+
   // 未ログイン時: ログイン/登録フォーム表示
   if (!token) {
     return (
       <div className="App">
         <div className="container">
+          {demoMode && (
+            <div className="demo-banner">
+              <span className="demo-badge">DEMO MODE</span>
+              <p>読み取り専用モードで動作しています</p>
+            </div>
+          )}
+
           <h1>{isLogin ? '🔐 ログイン' : '📝 ユーザー登録'}</h1>
           <p className="subtitle">Docker + React + Express + MySQL + JWT</p>
 
@@ -236,12 +292,25 @@ function App() {
             </button>
           </form>
 
-          <p className="toggle-text">
-            {isLogin ? 'アカウントをお持ちでない方は' : 'すでにアカウントをお持ちの方は'}
-            <button onClick={() => setIsLogin(!isLogin)} className="link-btn">
-              {isLogin ? '新規登録' : 'ログイン'}
-            </button>
-          </p>
+          {!demoMode && (
+            <p className="toggle-text">
+              {isLogin ? 'アカウントをお持ちでない方は' : 'すでにアカウントをお持ちの方は'}
+              <button onClick={() => setIsLogin(!isLogin)} className="link-btn">
+                {isLogin ? '新規登録' : 'ログイン'}
+              </button>
+            </p>
+          )}
+
+          {demoMode && demoUser && (
+            <div className="demo-account">
+              <p>テストアカウント</p>
+              <p>Email: {demoUser.email}</p>
+              <p>Password: {demoUser.password}</p>
+              <button onClick={handleDemoLogin} className="btn btn-demo">
+                テストアカウントで入力
+              </button>
+            </div>
+          )}
 
         </div>
       </div>
@@ -252,6 +321,13 @@ function App() {
   return (
     <div className="App">
       <div className="container">
+        {demoMode && (
+          <div className="demo-banner">
+            <span className="demo-badge">DEMO MODE</span>
+            <p>読み取り専用モードで動作しています（追加・編集・削除は無効）</p>
+          </div>
+        )}
+
         <div className="header">
           <div>
             <h1>📝 TODO リスト</h1>
@@ -270,34 +346,40 @@ function App() {
             type="text"
             value={newTodo}
             onChange={(e) => setNewTodo(e.target.value)}
-            placeholder="新しいTODOを入力..."
+            placeholder={demoMode ? "デモモードでは追加できません" : "新しいTODOを入力..."}
             className="input"
+            disabled={demoMode}
           />
-          <button type="submit" className="btn btn-add">追加</button>
+          <button type="submit" className="btn btn-add" disabled={demoMode}>
+            追加
+          </button>
         </form>
 
         {/* TODOリスト */}
         <div className="todo-list">
           {todos.length === 0 ? (
-            <p className="empty">TODOがありません。上から追加してください。</p>
+            <p className="empty">TODOがありません。</p>
           ) : (
             todos.map(todo => (
-              <div key={todo.id} className={`todo-item ${todo.completed ? 'completed' : ''}`}>
-                <div className="todo-content" onClick={() => toggleTodo(todo.id)}>
+              <div key={todo.id} className={`todo-item ${todo.completed ? 'completed' : ''} ${demoMode ? 'demo-readonly' : ''}`}>
+                <div className="todo-content" onClick={() => !demoMode && toggleTodo(todo.id)}>
                   <input
                     type="checkbox"
                     checked={todo.completed === 1}
                     onChange={() => {}}
                     className="checkbox"
+                    disabled={demoMode}
                   />
                   <span className="todo-title">{todo.title}</span>
                 </div>
-                <button
-                  onClick={() => deleteTodo(todo.id)}
-                  className="btn btn-delete"
-                >
-                  削除
-                </button>
+                {!demoMode && (
+                  <button
+                    onClick={() => deleteTodo(todo.id)}
+                    className="btn btn-delete"
+                  >
+                    削除
+                  </button>
+                )}
               </div>
             ))
           )}
